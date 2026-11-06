@@ -4,6 +4,7 @@ import { useNavigate, useParams } from 'react-router-dom';
 import { useSongs } from '../context/SongContext';
 import { READING_FONT_SIZE, SongCategory } from '../types';
 import { formatLyrics } from '../utils/songUtils';
+import { downloadSongPDF, generateSongPDFFile } from '../utils/generateSongPDF';
 
 const DEFAULT_BPM: Record<SongCategory, number> = {
   angola: 60,
@@ -129,25 +130,26 @@ export const SongView = () => {
       }
     };
   
-    const handleShare = () => {
-        if (!song) return;
-        const url = window.location.origin + '/song/' + song.id;
-      if (navigator.share) {
-        navigator.share({
-          title: song.title,
-          text: song.lyrics ? 'Découvrez ces paroles' : undefined,
-          url,
-        }).catch((error) => {
-          // Fallback: copy to clipboard
-          navigator.clipboard.writeText(url).then(() => {
-            // Optionally show a feedback message
+    const handleShare = async () => {
+      if (!song) return;
+
+      try {
+        // Generate a nice PDF file
+        const pdfFile = await generateSongPDFFile(song);
+
+        // Try to share the PDF file directly (best UX on mobile)
+        if (navigator.canShare && navigator.canShare({ files: [pdfFile] })) {
+          await navigator.share({
+            title: song.title,
+            files: [pdfFile],
           });
-        });
-      } else {
-        // Fallback: copy to clipboard
-        navigator.clipboard.writeText(url).then(() => {
-          // Optionally show a feedback message
-        });
+        } else {
+          // Fallback: download the PDF
+          await downloadSongPDF(song);
+        }
+      } catch (error) {
+        // If sharing fails for any reason, fallback to download
+        await downloadSongPDF(song);
       }
     };
 
@@ -206,11 +208,12 @@ export const SongView = () => {
                 >
                   <ArrowLeft size={24} />
                 </button>
-                {song.lyrics && (
+                {(song.lyrics || song.mediaLink) && (
                   <button
                     onClick={handleShare}
                     className="p-2 hover:bg-gray-100 rounded-full"
                     aria-label="Partager"
+                    title="Partager en PDF"
                   >
                     <Share2 size={24} />
                   </button>
