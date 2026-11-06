@@ -175,18 +175,15 @@ export const Home = () => {
               <HelpCircle size={24} className="text-white" />
             </button>
             <button
-              onClick={() => setViewMode('grid')}
-              className={`p-2 hover:bg-gray-700 rounded-full ${viewMode === 'grid' ? 'bg-gray-700' : ''}`}
-              title="Vue grille"
+              onClick={() => setViewMode(viewMode === 'grid' ? 'list' : 'grid')}
+              className="p-2 hover:bg-gray-700 rounded-full"
+              title={viewMode === 'grid' ? 'Vue liste' : 'Vue grille'}
             >
-              <LayoutGrid size={20} className="text-white" />
-            </button>
-            <button
-              onClick={() => setViewMode('list')}
-              className={`p-2 hover:bg-gray-700 rounded-full ${viewMode === 'list' ? 'bg-gray-700' : ''}`}
-              title="Vue liste"
-            >
-              <List size={20} className="text-white" />
+              {viewMode === 'grid' ? (
+                <List size={20} className="text-white" />
+              ) : (
+                <LayoutGrid size={20} className="text-white" />
+              )}
             </button>
             <Link
               to="/settings"
