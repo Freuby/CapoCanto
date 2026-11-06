@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { Settings, Trash2, DownloadCloud, Search, ChevronDown, X, HelpCircle } from 'lucide-react';
+import { Settings, Trash2, DownloadCloud, Search, ChevronDown, X, HelpCircle, LayoutGrid, List } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { useSongs } from '../context/SongContext';
 import { useSession } from '../context/SessionContext';
@@ -16,9 +16,10 @@ interface CategorySectionProps {
   color: string;
   loading: boolean;
   searchQuery: string;
+  viewMode?: 'grid' | 'list';
 }
 
-const CategorySection: React.FC<CategorySectionProps> = ({ title, category, color, loading, searchQuery }) => {
+const CategorySection: React.FC<CategorySectionProps> = ({ title, category, color, loading, searchQuery, viewMode = 'grid' }) => {
   const { songs } = useSongs();
   const [isExpanded, setIsExpanded] = useState(true);
 
@@ -60,9 +61,9 @@ const CategorySection: React.FC<CategorySectionProps> = ({ title, category, colo
         ) : filteredSongs.length === 0 ? (
           <div className="text-center text-gray-500 dark:text-gray-400">Aucun chant dans cette catégorie.</div>
         ) : (
-          <div className="space-y-4">
+          <div className={viewMode === 'grid' ? 'space-y-4' : 'space-y-2'}>
             {filteredSongs.map(song => (
-              <SongCard key={song.id} song={song} />
+              <SongCard key={song.id} song={song} viewMode={viewMode} />
             ))}
           </div>
         )
@@ -82,6 +83,7 @@ export const Home = () => {
   const [searchQuery, setSearchQuery] = useState('');
   const [showSearchBar, setShowSearchBar] = useState(false);
   const [showHelpModal, setShowHelpModal] = useState(false); // Nouvel état pour la modale d'aide
+  const [viewMode, setViewMode] = useState<'grid' | 'list'>('grid');
 
   // Logique pour afficher la modale d'aide la première fois
   useEffect(() => {
@@ -91,6 +93,19 @@ export const Home = () => {
       localStorage.setItem('hasSeenHelp', 'true');
     }
   }, []);
+
+  // Charger le mode de vue depuis localStorage
+  useEffect(() => {
+    const savedViewMode = localStorage.getItem('viewMode') as 'grid' | 'list' | null;
+    if (savedViewMode) {
+      setViewMode(savedViewMode);
+    }
+  }, []);
+
+  // Sauvegarder le mode de vue
+  useEffect(() => {
+    localStorage.setItem('viewMode', viewMode);
+  }, [viewMode]);
 
   const handleDeleteSelected = () => {
     if (window.confirm(`Voulez-vous vraiment supprimer ${selectedSongs.size} chant(s) ?`)) {
@@ -163,6 +178,20 @@ export const Home = () => {
             >
               <HelpCircle size={24} className="text-white" />
             </button>
+            <button
+              onClick={() => setViewMode('grid')}
+              className={`p-2 hover:bg-gray-700 rounded-full ${viewMode === 'grid' ? 'bg-gray-700' : ''}`}
+              title="Vue grille"
+            >
+              <LayoutGrid size={20} className="text-white" />
+            </button>
+            <button
+              onClick={() => setViewMode('list')}
+              className={`p-2 hover:bg-gray-700 rounded-full ${viewMode === 'list' ? 'bg-gray-700' : ''}`}
+              title="Vue liste"
+            >
+              <List size={20} className="text-white" />
+            </button>
             <Link
               to="/settings"
               className="p-2 hover:bg-gray-700 rounded-full"
@@ -201,6 +230,7 @@ export const Home = () => {
           color={CATEGORY_COLORS.angola}
           loading={loadingSongs}
           searchQuery={searchQuery}
+          viewMode={viewMode}
         />
         <CategorySection
           title="São Bento Pequeno"
@@ -208,6 +238,7 @@ export const Home = () => {
           color={CATEGORY_COLORS.saoBentoPequeno}
           loading={loadingSongs}
           searchQuery={searchQuery}
+          viewMode={viewMode}
         />
         <CategorySection
           title="São Bento Grande"
@@ -215,6 +246,7 @@ export const Home = () => {
           color={CATEGORY_COLORS.saoBentoGrande}
           loading={loadingSongs}
           searchQuery={searchQuery}
+          viewMode={viewMode}
         />
         <CategorySection
           title="Samba de roda"
@@ -222,6 +254,7 @@ export const Home = () => {
           color={CATEGORY_COLORS.sambaDeRoda}
           loading={loadingSongs}
           searchQuery={searchQuery}
+          viewMode={viewMode}
         />
         <CategorySection
           title="Maculêlê"
@@ -229,6 +262,7 @@ export const Home = () => {
           color={CATEGORY_COLORS.maculele}
           loading={loadingSongs}
           searchQuery={searchQuery}
+          viewMode={viewMode}
         />
         <CategorySection
           title="Puxada de rede"
@@ -236,6 +270,7 @@ export const Home = () => {
           color={CATEGORY_COLORS.puxadaDeRede}
           loading={loadingSongs}
           searchQuery={searchQuery}
+          viewMode={viewMode}
         />
         <CategorySection
           title="Autre"
@@ -243,6 +278,7 @@ export const Home = () => {
           color={CATEGORY_COLORS.autre}
           loading={loadingSongs}
           searchQuery={searchQuery}
+          viewMode={viewMode}
         />
       </div>
 

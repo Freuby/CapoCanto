@@ -9,9 +9,10 @@ import { useAppContext } from '../context/AppContext'; // Import du nouveau cont
 interface SongCardProps {
   song: Song;
   showActions?: boolean;
+  viewMode?: 'grid' | 'list';
 }
 
-export const SongCard: React.FC<SongCardProps> = ({ song, showActions = true }) => {
+export const SongCard: React.FC<SongCardProps> = ({ song, showActions = true, viewMode = 'grid' }) => {
   const { selectedSongs, toggleSongSelection } = useSongs();
   const { userProfile } = useSession();
   const { appSettings } = useAppContext(); // Utilisation du nouveau contexte
@@ -44,11 +45,13 @@ export const SongCard: React.FC<SongCardProps> = ({ song, showActions = true }) 
     navigate(`/song/${song.id}`);
   };
 
+  const isCompact = viewMode === 'list';
+
   return (
     <div 
-      className={`rounded-lg shadow-md p-4 mb-4 relative cursor-pointer ${
+      className={`rounded-lg shadow-md relative cursor-pointer ${
         isSelected ? 'ring-2 ring-blue-500' : ''
-      } dark:text-gray-100`}
+      } dark:text-gray-100 ${isCompact ? 'p-2 mb-2' : 'p-4 mb-4'}`}
       style={{ backgroundColor: bgColor }}
       onClick={handleCardClick}
     >
@@ -68,7 +71,7 @@ export const SongCard: React.FC<SongCardProps> = ({ song, showActions = true }) 
             </div>
           )}
           <div>
-            <h3 className="text-lg font-semibold">{song.title}</h3>
+            <h3 className={`font-semibold ${isCompact ? 'text-base' : 'text-lg'}`}>{song.title}</h3>
             {song.mnemonic && (
               <p className="text-sm text-gray-600 dark:text-gray-300 mt-1">{song.mnemonic}</p>
             )}
