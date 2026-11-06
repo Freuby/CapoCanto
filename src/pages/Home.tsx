@@ -83,7 +83,11 @@ export const Home = () => {
   const [searchQuery, setSearchQuery] = useState('');
   const [showSearchBar, setShowSearchBar] = useState(false);
   const [showHelpModal, setShowHelpModal] = useState(false); // Nouvel état pour la modale d'aide
-  const [viewMode, setViewMode] = useState<'grid' | 'list'>('grid');
+  // Charger le mode de vue depuis localStorage dès le montage (persiste après navigation)
+  const [viewMode, setViewMode] = useState<'grid' | 'list'>(() => {
+    const saved = localStorage.getItem('viewMode') as 'grid' | 'list' | null;
+    return saved === 'list' ? 'list' : 'grid';
+  });
 
   // Logique pour afficher la modale d'aide la première fois
   useEffect(() => {
@@ -94,15 +98,7 @@ export const Home = () => {
     }
   }, []);
 
-  // Charger le mode de vue depuis localStorage
-  useEffect(() => {
-    const savedViewMode = localStorage.getItem('viewMode') as 'grid' | 'list' | null;
-    if (savedViewMode) {
-      setViewMode(savedViewMode);
-    }
-  }, []);
-
-  // Sauvegarder le mode de vue
+  // Sauvegarder le mode de vue à chaque changement
   useEffect(() => {
     localStorage.setItem('viewMode', viewMode);
   }, [viewMode]);
