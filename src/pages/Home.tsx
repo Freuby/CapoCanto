@@ -61,7 +61,7 @@ const CategorySection: React.FC<CategorySectionProps> = ({ title, category, colo
         ) : filteredSongs.length === 0 ? (
           <div className="text-center text-gray-500 dark:text-gray-400">Aucun chant dans cette catégorie.</div>
         ) : (
-          <div className={viewMode === 'grid' ? 'space-y-4' : 'space-y-2'}>
+          <div className={viewMode === 'grid' ? 'space-y-4' : 'space-y-0'}>
             {filteredSongs.map(song => (
               <SongCard key={song.id} song={song} viewMode={viewMode} />
             ))}

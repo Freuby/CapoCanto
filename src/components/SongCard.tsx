@@ -46,60 +46,60 @@ export const SongCard: React.FC<SongCardProps> = ({ song, showActions = true, vi
   };
 
   const isCompact = viewMode === 'list';
-
-  return (
-    <div 
-      className={`rounded-lg shadow-md relative cursor-pointer ${
-        isSelected ? 'ring-2 ring-blue-500' : ''
-      } dark:text-gray-100 ${isCompact ? 'p-2 mb-2' : 'p-4 mb-4'}`}
-      style={{ backgroundColor: bgColor }}
-      onClick={handleCardClick}
-    >
-      <div className="flex justify-between items-start">
-        <div className="flex items-start space-x-3">
-          {isAdmin && (
-            <div 
-              className="mt-1"
+  
+    return (
+      <div
+        className={`rounded-lg shadow-md relative cursor-pointer ${
+          isSelected ? 'ring-2 ring-blue-500' : ''
+        } dark:text-gray-100 ${isCompact ? 'px-3 py-1.5 mb-0.5' : 'p-4 mb-4'}`}
+        style={{ backgroundColor: bgColor }}
+        onClick={handleCardClick}
+      >
+        <div className="flex justify-between items-center">
+          <div className="flex items-center space-x-3">
+            {isAdmin && (
+              <div
+                className="mt-0"
+                onClick={e => e.stopPropagation()}
+              >
+                <input
+                  type="checkbox"
+                  checked={isSelected}
+                  onChange={handleCheckboxChange}
+                  className="h-4 w-4 rounded border-gray-300 text-blue-600 focus:ring-blue-500 dark:bg-gray-700 dark:border-gray-600"
+                />
+              </div>
+            )}
+            <div>
+              <h3 className={`font-semibold ${isCompact ? 'text-sm' : 'text-lg'}`}>{song.title}</h3>
+              {!isCompact && song.mnemonic && (
+                <p className="text-sm text-gray-600 dark:text-gray-300 mt-1">{song.mnemonic}</p>
+              )}
+            </div>
+          </div>
+          {/* Afficher le lien d'édition seulement pour les admins */}
+          {showActions && isAdmin && (
+            <Link
+              to={`/edit/${song.id}`}
+              className="p-1 hover:bg-gray-100 dark:hover:bg-gray-700 rounded-full"
               onClick={e => e.stopPropagation()}
             >
-              <input
-                type="checkbox"
-                checked={isSelected}
-                onChange={handleCheckboxChange}
-                className="h-4 w-4 rounded border-gray-300 text-blue-600 focus:ring-blue-500 dark:bg-gray-700 dark:border-gray-600"
-              />
-            </div>
+              <Edit size={16} className="text-gray-600 dark:text-gray-300" />
+            </Link>
           )}
-          <div>
-            <h3 className={`font-semibold ${isCompact ? 'text-base' : 'text-lg'}`}>{song.title}</h3>
-            {song.mnemonic && (
-              <p className="text-sm text-gray-600 dark:text-gray-300 mt-1">{song.mnemonic}</p>
-            )}
-          </div>
         </div>
-        {/* Afficher le lien d'édition seulement pour les admins */}
-        {showActions && isAdmin && (
-          <Link
-            to={`/edit/${song.id}`}
-            className="p-2 hover:bg-gray-100 dark:hover:bg-gray-700 rounded-full"
+        {!isCompact && song.mediaLink && (
+          <a
+            href={song.mediaLink}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="inline-flex items-center text-sm text-blue-600 dark:text-blue-400 mt-2"
             onClick={e => e.stopPropagation()}
           >
-            <Edit size={20} className="text-gray-600 dark:text-gray-300" />
-          </Link>
+            <Music size={16} className="mr-1" />
+            Voir le média
+          </a>
         )}
       </div>
-      {song.mediaLink && (
-        <a
-          href={song.mediaLink}
-          target="_blank"
-          rel="noopener noreferrer"
-          className="inline-flex items-center text-sm text-blue-600 dark:text-blue-400 mt-2"
-          onClick={e => e.stopPropagation()}
-        >
-          <Music size={16} className="mr-1" />
-          Voir le média
-        </a>
-      )}
-    </div>
-  );
+    );
 }
