@@ -1,25 +1,5 @@
 import jsPDF from 'jspdf';
-import { Song, CATEGORY_COLORS, SongCategory } from '../types';
-
-const CATEGORY_LABELS: Record<SongCategory, string> = {
-  angola: 'Angola',
-  saoBentoPequeno: 'São Bento Pequeno',
-  saoBentoGrande: 'São Bento Grande',
-  sambaDeRoda: 'Samba de roda',
-  maculele: 'Maculelê',
-  puxadaDeRede: 'Puxada de rede',
-  autre: 'Autre',
-};
-
-function hexToRgb(hex: string): [number, number, number] {
-  const result = /^#?([a-f\d]{2})([a-f\d]{2})([a-f\d]{2})$/i.exec(hex);
-  if (!result) return [0, 0, 0];
-  return [
-    parseInt(result[1], 16),
-    parseInt(result[2], 16),
-    parseInt(result[3], 16),
-  ];
-}
+import { Song } from '../types';
 
 export async function generateSongPDF(song: Song): Promise<jsPDF> {
   const doc = new jsPDF({
@@ -36,51 +16,25 @@ export async function generateSongPDF(song: Song): Promise<jsPDF> {
   let y = margin;
   const lineHeight = 7;
 
-  const categoryColor = CATEGORY_COLORS[song.category];
-  const [r, g, b] = hexToRgb(categoryColor);
-
-  // === Header: App name ===
-  doc.setFontSize(9);
-  doc.setTextColor(120, 120, 120);
-  doc.text('CapoCanto', margin, y);
-  y += 8;
-
   // === Title ===
   doc.setFontSize(20);
   doc.setTextColor(0, 0, 0);
   doc.setFont('helvetica', 'bold');
   const titleLines = doc.splitTextToSize(song.title, contentWidth);
   doc.text(titleLines, margin, y);
-  y += titleLines.length * 8 + 3;
+  y += titleLines.length * 8 + 2;
 
-  // === Category badge ===
-  doc.setFillColor(r, g, b);
-  const badgeText = CATEGORY_LABELS[song.category];
-  const badgeWidth = doc.getTextWidth(badgeText) + 8;
-  const badgeHeight = 7;
-
-  // Draw rounded-ish rectangle (simple rect for compatibility)
-  doc.rect(margin, y, badgeWidth, badgeHeight, 'F');
-
-  doc.setTextColor(255, 255, 255);
-  doc.setFontSize(10);
-  doc.setFont('helvetica', 'bold');
-  doc.text(badgeText, margin + 4, y + 5);
-
-  y += badgeHeight + 8;
-
-  // === Mnemonic ===
+  // === Mnemonic (parentheses + italic under title) ===
   if (song.mnemonic) {
-    doc.setFillColor(245, 245, 245);
-    const mnemonicLines = doc.splitTextToSize(song.mnemonic, contentWidth - 4);
-    const mnemonicHeight = mnemonicLines.length * 5 + 5;
-    doc.rect(margin, y - 1, contentWidth, mnemonicHeight, 'F');
-
-    doc.setTextColor(60, 60, 60);
-    doc.setFontSize(10);
+    doc.setFontSize(11);
+    doc.setTextColor(90, 90, 90);
     doc.setFont('helvetica', 'italic');
-    doc.text(mnemonicLines, margin + 2, y + 3);
-    y += mnemonicHeight + 5;
+    const mnemonicText = `(${song.mnemonic})`;
+    const mnemonicLines = doc.splitTextToSize(mnemonicText, contentWidth);
+    doc.text(mnemonicLines, margin, y);
+    y += mnemonicLines.length * 5.5 + 6;
+  } else {
+    y += 4;
   }
 
   // === Lyrics section ===
@@ -111,10 +65,8 @@ export async function generateSongPDF(song: Song): Promise<jsPDF> {
       const isCoro = line.toLowerCase().includes('coro');
 
       if (isCoro) {
-        doc.setTextColor(r, g, b);
         doc.setFont('helvetica', 'bold');
       } else {
-        doc.setTextColor(30, 30, 30);
         doc.setFont('helvetica', 'normal');
       }
 
@@ -178,7 +130,7 @@ export async function generateSongPDF(song: Song): Promise<jsPDF> {
   const footerY = pageHeight - 12;
   doc.setFontSize(8);
   doc.setTextColor(140, 140, 140);
-  doc.text('Partagé depuis CapoCanto', margin, footerY);
+  doc.text('CapoCanto', margin, footerY);
 
   return doc;
 }
