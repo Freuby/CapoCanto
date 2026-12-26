@@ -7,9 +7,15 @@ export interface Profile {
   first_name: string | null;
   last_name: string | null;
   avatar_url: string | null;
+  email?: string | null;
   role: UserRole; // Ajout du rôle au profil
+  can_edit_roda?: boolean;
+  can_access_capocanto: boolean;
   updated_at: string;
 }
+
+export const hasCapoCantoAccess = (profile: Profile | null): boolean =>
+  profile?.can_access_capocanto === true || profile?.role === 'admin';
 
 export interface Song {
   id: string;

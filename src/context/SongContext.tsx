@@ -32,7 +32,7 @@ const defaultSettings: PrompterSettings = {
 const SongContext = createContext<SongContextType | null>(null);
 
 export const SongProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
-  const { session, loading: sessionLoading, userProfile } = useSession(); // Récupération de userProfile
+  const { session, loading: sessionLoading, profileLoading, userProfile, hasCapoCantoAccess } = useSession(); // Récupération de userProfile
   const isAdmin = userProfile?.role === 'admin'; // Détermination du rôle admin
   const [songs, setSongs] = useState<Song[]>([]);
   const [selectedSongs, setSelectedSongs] = useState<Set<string>>(new Set());
@@ -49,7 +49,7 @@ export const SongProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
   // Fonction pour récupérer les chants depuis Supabase
   const fetchSongs = useCallback(async () => {
-    if (!session?.user) {
+    if (!session?.user || !hasCapoCantoAccess) {
       setSongs([]);
       setLoadingSongs(false);
       return;
@@ -69,17 +69,17 @@ export const SongProvider: React.FC<{ children: React.ReactNode }> = ({ children
       setSongs(data as Song[]);
     }
     setLoadingSongs(false);
-  }, [session]);
+  }, [session, hasCapoCantoAccess]);
 
   // Charger les chants au montage du composant ou lorsque la session change
   useEffect(() => {
-    if (!sessionLoading) {
+    if (!sessionLoading && !profileLoading) {
       fetchSongs();
     }
-  }, [sessionLoading, session, fetchSongs]);
+  }, [sessionLoading, profileLoading, session, fetchSongs]);
 
   const addSong = async (song: Omit<Song, 'id' | 'user_id' | 'created_at' | 'updated_at'>) => {
-    if (!session?.user || !isAdmin) { // Vérification isAdmin
+    if (!session?.user || !isAdmin || !hasCapoCantoAccess) { // Vérification isAdmin
       throw new Error('Seuls les administrateurs peuvent ajouter des chants.');
     }
 
@@ -102,7 +102,7 @@ export const SongProvider: React.FC<{ children: React.ReactNode }> = ({ children
   };
 
   const editSong = async (song: Song) => {
-    if (!session?.user || !isAdmin) { // Vérification isAdmin
+    if (!session?.user || !isAdmin || !hasCapoCantoAccess) { // Vérification isAdmin
       throw new Error('Seuls les administrateurs peuvent modifier des chants.');
     }
 
@@ -126,7 +126,7 @@ export const SongProvider: React.FC<{ children: React.ReactNode }> = ({ children
   };
 
   const deleteSong = async (id: string) => {
-    if (!session?.user || !isAdmin) { // Vérification isAdmin
+    if (!session?.user || !isAdmin || !hasCapoCantoAccess) { // Vérification isAdmin
       throw new Error('Seuls les administrateurs peuvent supprimer des chants.');
     }
 
@@ -170,7 +170,7 @@ export const SongProvider: React.FC<{ children: React.ReactNode }> = ({ children
   };
 
   const deleteSelectedSongs = async () => {
-    if (!session?.user || !isAdmin) { // Vérification isAdmin
+    if (!session?.user || !isAdmin || !hasCapoCantoAccess) { // Vérification isAdmin
       throw new Error('Seuls les administrateurs peuvent supprimer des chants sélectionnés.');
     }
 
@@ -202,7 +202,7 @@ export const SongProvider: React.FC<{ children: React.ReactNode }> = ({ children
   };
 
   const importSongs = async (newSongs: Array<Omit<Song, 'id' | 'user_id' | 'created_at' | 'updated_at'>>) => {
-    if (!session?.user || !isAdmin) { // Vérification isAdmin
+    if (!session?.user || !isAdmin || !hasCapoCantoAccess) { // Vérification isAdmin
       throw new Error('Seuls les administrateurs peuvent importer des chants.');
     }
 

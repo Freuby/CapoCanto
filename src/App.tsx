@@ -9,17 +9,26 @@ import { Prompter } from './pages/Prompter';
 import { Settings } from './pages/Settings';
 import { SongView } from './pages/SongView';
 import { Login } from './pages/Login';
+import { PendingAccess } from './pages/PendingAccess';
 
 const AppContent = () => {
   const location = useLocation();
-  const { session, loading } = useSession();
+  const { session, loading, profileLoading, hasCapoCantoAccess } = useSession();
   const { appSettings } = useAppContext(); // Utilisation du nouveau contexte
   const hideNavigation = location.pathname === '/prompter' || location.pathname === '/login';
 
-  if (loading) {
+  if (loading || (session && profileLoading)) {
     return (
       <div className="min-h-screen flex items-center justify-center bg-gray-50 dark:bg-gray-900">
         <p className="dark:text-gray-200">Chargement...</p>
+      </div>
+    );
+  }
+
+  if (session && !hasCapoCantoAccess) {
+    return (
+      <div className={`min-h-screen ${appSettings.isAppDarkMode ? 'dark' : ''} bg-gray-50 dark:bg-gray-900`}>
+        <PendingAccess />
       </div>
     );
   }
