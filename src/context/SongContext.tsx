@@ -5,17 +5,17 @@ import { useSession } from './SessionContext'; // Import de useSession
 
 interface SongContextType {
   songs: Song[];
-  addSong: (song: Omit<Song, 'id' | 'user_id' | 'created_at' | 'updated_at'>) => void;
-  editSong: (song: Song) => void;
-  deleteSong: (id: string) => void;
+  addSong: (song: Omit<Song, 'id' | 'user_id' | 'created_at' | 'updated_at'>) => Promise<void>;
+  editSong: (song: Song) => Promise<void>;
+  deleteSong: (id: string) => Promise<void>;
   getRandomSongByCategory: (category: SongCategory) => Song | null;
   prompterSettings: PrompterSettings;
   updatePrompterSettings: (settings: Partial<PrompterSettings>) => void;
   selectedSongs: Set<string>;
   toggleSongSelection: (id: string) => void;
   clearSelection: () => void;
-  deleteSelectedSongs: () => void;
-  importSongs: (songs: Array<Omit<Song, 'id' | 'user_id' | 'created_at' | 'updated_at'>>) => void;
+  deleteSelectedSongs: () => Promise<void>;
+  importSongs: (songs: Array<Omit<Song, 'id' | 'user_id' | 'created_at' | 'updated_at'>>) => Promise<void>;
   loadingSongs: boolean; // Ajout de l'état de chargement
 }
 
@@ -80,8 +80,7 @@ export const SongProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
   const addSong = async (song: Omit<Song, 'id' | 'user_id' | 'created_at' | 'updated_at'>) => {
     if (!session?.user || !isAdmin) { // Vérification isAdmin
-      console.warn('Seuls les administrateurs peuvent ajouter des chants.');
-      return;
+      throw new Error('Seuls les administrateurs peuvent ajouter des chants.');
     }
 
     const { data, error } = await supabase
@@ -92,54 +91,66 @@ export const SongProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
     if (error) {
       console.error('Erreur lors de l\'ajout du chant:', error);
-    } else if (data) {
-      setSongs(prev => [...prev, data as Song]);
+      throw new Error(error.message || 'Impossible d\'ajouter le chant.');
     }
+
+    if (!data) {
+      throw new Error('Impossible d\'ajouter le chant.');
+    }
+
+    setSongs(prev => [...prev, data as Song]);
   };
 
   const editSong = async (song: Song) => {
     if (!session?.user || !isAdmin) { // Vérification isAdmin
-      console.warn('Seuls les administrateurs peuvent modifier des chants.');
-      return;
+      throw new Error('Seuls les administrateurs peuvent modifier des chants.');
     }
 
     const { data, error } = await supabase
       .from('songs')
       .update(song)
       .eq('id', song.id)
-      .eq('user_id', session.user.id) // Garder cette vérification pour s'assurer que l'admin modifie son propre chant ou un chant existant
       .select()
       .single();
 
     if (error) {
       console.error('Erreur lors de la modification du chant:', error);
-    } else if (data) {
-      setSongs(prev => prev.map(s => s.id === data.id ? data as Song : s));
+      throw new Error(error.message || 'Impossible de modifier le chant.');
     }
+
+    if (!data) {
+      throw new Error('Impossible de modifier le chant.');
+    }
+
+    setSongs(prev => prev.map(s => s.id === data.id ? data as Song : s));
   };
 
   const deleteSong = async (id: string) => {
     if (!session?.user || !isAdmin) { // Vérification isAdmin
-      console.warn('Seuls les administrateurs peuvent supprimer des chants.');
-      return;
+      throw new Error('Seuls les administrateurs peuvent supprimer des chants.');
     }
 
-    const { error } = await supabase
+    const { data, error } = await supabase
       .from('songs')
       .delete()
       .eq('id', id)
-      .eq('user_id', session.user.id); // Garder cette vérification
-      
+      .select();
+
     if (error) {
       console.error('Erreur lors de la suppression du chant:', error);
-    } else {
-      setSongs(prev => prev.filter(s => s.id !== id));
-      setSelectedSongs(prev => {
-        const newSet = new Set(prev);
-        newSet.delete(id);
-        return newSet;
-      });
+      throw new Error(error.message || 'Impossible de supprimer le chant.');
     }
+
+    if (!data || data.length === 0) {
+      throw new Error('Impossible de supprimer le chant.');
+    }
+
+    setSongs(prev => prev.filter(s => s.id !== id));
+    setSelectedSongs(prev => {
+      const newSet = new Set(prev);
+      newSet.delete(id);
+      return newSet;
+    });
   };
 
   const toggleSongSelection = (id: string) => {
@@ -159,30 +170,43 @@ export const SongProvider: React.FC<{ children: React.ReactNode }> = ({ children
   };
 
   const deleteSelectedSongs = async () => {
-    if (!session?.user || !isAdmin || selectedSongs.size === 0) { // Vérification isAdmin
-      console.warn('Seuls les administrateurs peuvent supprimer des chants sélectionnés.');
+    if (!session?.user || !isAdmin) { // Vérification isAdmin
+      throw new Error('Seuls les administrateurs peuvent supprimer des chants sélectionnés.');
+    }
+
+    if (selectedSongs.size === 0) {
       return;
     }
 
     if (window.confirm(`Voulez-vous vraiment supprimer ${selectedSongs.size} chant(s) ?`)) {
-      const { error } = await supabase
+      const ids = Array.from(selectedSongs);
+      const { data, error } = await supabase
         .from('songs')
         .delete()
-        .in('id', Array.from(selectedSongs))
-        .eq('user_id', session.user.id); // Garder cette vérification
+        .in('id', ids)
+        .select();
 
       if (error) {
         console.error('Erreur lors de la suppression des chants sélectionnés:', error);
-      } else {
-        setSongs(prev => prev.filter(song => !selectedSongs.has(song.id)));
-        clearSelection();
+        throw new Error(error.message || 'Impossible de supprimer les chants sélectionnés.');
       }
+
+      if (!data || data.length === 0) {
+        throw new Error('Impossible de supprimer les chants sélectionnés.');
+      }
+
+      const deletedIds = new Set(data.map(song => song.id as string));
+      setSongs(prev => prev.filter(song => !deletedIds.has(song.id)));
+      clearSelection();
     }
   };
 
   const importSongs = async (newSongs: Array<Omit<Song, 'id' | 'user_id' | 'created_at' | 'updated_at'>>) => {
-    if (!session?.user || !isAdmin || newSongs.length === 0) { // Vérification isAdmin
-      console.warn('Seuls les administrateurs peuvent importer des chants.');
+    if (!session?.user || !isAdmin) { // Vérification isAdmin
+      throw new Error('Seuls les administrateurs peuvent importer des chants.');
+    }
+
+    if (newSongs.length === 0) {
       return;
     }
 
@@ -198,7 +222,10 @@ export const SongProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
     if (error) {
       console.error('Erreur lors de l\'importation des chants:', error);
-    } else if (data) {
+      throw new Error(error.message || 'Impossible d\'importer les chants.');
+    }
+
+    if (data) {
       setSongs(prev => [...prev, ...(data as Song[])]);
     }
   };

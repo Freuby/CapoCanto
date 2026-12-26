@@ -1,5 +1,5 @@
 import React from 'react';
-import { X, Home, Plus, Play, Settings, Search, DownloadCloud, Music, Edit, Trash2, HelpCircle } from 'lucide-react';
+import { X, Home, Plus, Play, Settings, Search, DownloadCloud, Music, Edit, Trash2 } from 'lucide-react';
 
 interface HelpModalProps {
   isOpen: boolean;

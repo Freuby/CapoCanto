@@ -11,7 +11,7 @@ interface ImportModalProps {
     mnemonic?: string;
     lyrics?: string;
     mediaLink?: string;
-  }>) => void;
+  }>) => void | Promise<void>;
 }
 
 const parseCSV = (text: string): string[][] => {
@@ -102,7 +102,7 @@ export const ImportModal: React.FC<ImportModalProps> = ({ isOpen, onClose, onImp
         return song;
       });
 
-      onImport(songs);
+      await onImport(songs);
       onClose();
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Erreur d\'importation');

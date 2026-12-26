@@ -147,7 +147,7 @@ export const SongView = () => {
           // Fallback: download the PDF
           await downloadSongPDF(song);
         }
-      } catch (error) {
+      } catch {
         // If sharing fails for any reason, fallback to download
         await downloadSongPDF(song);
       }
@@ -220,12 +220,14 @@ export const SongView = () => {
                 )}
               </div>
               <div className="flex items-center space-x-4">
-          {song.lyrics && !isReading && ( // Afficher le bouton Play uniquement si pas en mode lecture
+          {song.lyrics && (
             <button
               onClick={(e) => { e.stopPropagation(); toggleReading(); }}
               className="p-2 hover:bg-gray-100 rounded-full"
+              aria-label={isReading ? 'Pause' : 'Lecture'}
+              title={isReading ? 'Pause' : 'Lecture'}
             >
-              <Play size={24} />
+              {isReading ? <Pause size={24} /> : <Play size={24} />}
             </button>
           )}
           {song.lyrics && isReading && ( // Afficher le curseur BPM uniquement si en mode lecture

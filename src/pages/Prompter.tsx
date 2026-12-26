@@ -2,7 +2,7 @@ import React, { useState, useEffect, useCallback } from 'react';
 import { RotateCcw, Settings, Home, Music, ArrowLeft } from 'lucide-react'; // Ajout de Music et ArrowLeft
 import { Link, useNavigate } from 'react-router-dom';
 import { useSongs } from '../context/SongContext';
-import { Song, CATEGORY_COLORS, FONT_SIZES } from '../types';
+import { Song, SongCategory, CATEGORY_COLORS, FONT_SIZES } from '../types';
 import { formatLyrics } from '../utils/songUtils'; // Import de la fonction utilitaire
 
 const PrompterSong: React.FC<{
@@ -50,7 +50,6 @@ export const Prompter = () => {
   const [songs, setSongs] = useState<(Song | null)[]>([]);
   const [showLyrics, setShowLyrics] = useState<Song | null>(null);
   const [timeLeft, setTimeLeft] = useState(prompterSettings.rotationInterval);
-  const [wakeLock, setWakeLock] = useState<WakeLockSentinel | null>(null);
 
   const generateSongs = useCallback(() => {
     let songsToGenerate: (Song | null)[] = [];
@@ -90,16 +89,21 @@ export const Prompter = () => {
   }, [generateSongs]);
 
   useEffect(() => {
+    let wakeLock: WakeLockSentinel | null = null;
+    let cancelled = false;
+
     const requestWakeLock = async () => {
       try {
-        if ('wakeLock' in navigator && document.visibilityState === 'visible') {
+        if ('wakeLock' in navigator && document.visibilityState === 'visible' && !wakeLock) {
           const lock = await navigator.wakeLock.request('screen');
-          setWakeLock(lock);
-
-          document.addEventListener('visibilitychange', async () => {
-            if (document.visibilityState === 'visible' && !wakeLock) {
-              const newLock = await navigator.wakeLock.request('screen');
-              setWakeLock(newLock);
+          if (cancelled) {
+            await lock.release();
+            return;
+          }
+          wakeLock = lock;
+          lock.addEventListener('release', () => {
+            if (wakeLock === lock) {
+              wakeLock = null;
             }
           });
         }
@@ -108,12 +112,21 @@ export const Prompter = () => {
       }
     };
 
-    requestWakeLock();
+    const handleVisibilityChange = () => {
+      if (document.visibilityState === 'visible') {
+        void requestWakeLock();
+      }
+    };
+
+    void requestWakeLock();
+    document.addEventListener('visibilitychange', handleVisibilityChange);
 
     return () => {
+      cancelled = true;
+      document.removeEventListener('visibilitychange', handleVisibilityChange);
       if (wakeLock) {
-        wakeLock.release();
-        setWakeLock(null);
+        void wakeLock.release();
+        wakeLock = null;
       }
     };
   }, []);
