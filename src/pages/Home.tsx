@@ -103,9 +103,13 @@ export const Home = () => {
     localStorage.setItem('viewMode', viewMode);
   }, [viewMode]);
 
-  const handleDeleteSelected = () => {
+  const handleDeleteSelected = async () => {
     if (window.confirm(`Voulez-vous vraiment supprimer ${selectedSongs.size} chant(s) ?`)) {
-      deleteSelectedSongs();
+      try {
+        await deleteSelectedSongs();
+      } catch (err) {
+        window.alert(err instanceof Error ? err.message : 'Impossible de supprimer les chants sélectionnés. Veuillez réessayer.');
+      }
     }
   };
 

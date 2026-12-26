@@ -25,6 +25,8 @@ export const SongForm = () => {
   // Le type de formData doit correspondre à initialSong
   const [formData, setFormData] = useState<Omit<Song, 'id' | 'user_id' | 'created_at' | 'updated_at'>>(initialSong);
   const [error, setError] = useState<string>('');
+  const [isSaving, setIsSaving] = useState(false);
+  const [isDeleting, setIsDeleting] = useState(false);
 
   useEffect(() => {
     if (!sessionLoading) {
@@ -38,13 +40,18 @@ export const SongForm = () => {
     if (id) {
       const song = songs.find(s => s.id === id);
       if (song) {
-        const { id: songId, user_id, created_at, updated_at, ...rest } = song;
-        setFormData(rest);
+        setFormData({
+          title: song.title,
+          category: song.category,
+          mnemonic: song.mnemonic,
+          lyrics: song.lyrics,
+          mediaLink: song.mediaLink,
+        });
       }
     }
   }, [id, songs]);
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     
     if (!formData.title && !formData.mnemonic) {
@@ -53,21 +60,37 @@ export const SongForm = () => {
     }
     
     setError('');
-    if (id) {
-      const existingSong = songs.find(s => s.id === id);
-      if (existingSong) {
-        editSong({ ...formData, id, user_id: existingSong.user_id, created_at: existingSong.created_at, updated_at: existingSong.updated_at });
+    setIsSaving(true);
+    try {
+      if (id) {
+        const existingSong = songs.find(s => s.id === id);
+        if (!existingSong) {
+          throw new Error('Chant introuvable.');
+        }
+        await editSong({ ...formData, id, user_id: existingSong.user_id, created_at: existingSong.created_at, updated_at: existingSong.updated_at });
+      } else {
+        await addSong(formData);
       }
-    } else {
-      addSong(formData);
+      navigate('/');
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Impossible d\'enregistrer le chant. Veuillez réessayer.');
+    } finally {
+      setIsSaving(false);
     }
-    navigate('/');
   };
 
-  const handleDelete = () => {
+  const handleDelete = async () => {
     if (id && window.confirm('Voulez-vous vraiment supprimer ce chant ?')) {
-      deleteSong(id);
-      navigate('/');
+      setError('');
+      setIsDeleting(true);
+      try {
+        await deleteSong(id);
+        navigate('/');
+      } catch (err) {
+        setError(err instanceof Error ? err.message : 'Impossible de supprimer le chant. Veuillez réessayer.');
+      } finally {
+        setIsDeleting(false);
+      }
     }
   };
 
@@ -179,18 +202,19 @@ export const SongForm = () => {
           <button
             type="submit"
             className={`flex-1 bg-blue-600 text-white py-3 rounded-lg font-medium flex items-center justify-center space-x-2 ${
-              (isEditing && !isAdmin) ? 'opacity-50 cursor-not-allowed' : 'hover:bg-blue-700'
+              (isEditing && !isAdmin) || isSaving || isDeleting ? 'opacity-50 cursor-not-allowed' : 'hover:bg-blue-700'
             }`}
-            disabled={isEditing && !isAdmin}
+            disabled={(isEditing && !isAdmin) || isSaving || isDeleting}
           >
             <Save size={20} />
-            <span>Enregistrer</span>
+            <span>{isSaving ? 'Enregistrement...' : 'Enregistrer'}</span>
           </button>
           {id && isAdmin && (
             <button
               type="button"
               onClick={handleDelete}
-              className="px-4 py-3 text-red-600 border border-red-600 rounded-lg font-medium flex items-center justify-center hover:bg-red-50 dark:hover:bg-red-900 dark:text-red-400 dark:border-red-400"
+              disabled={isSaving || isDeleting}
+              className="px-4 py-3 text-red-600 border border-red-600 rounded-lg font-medium flex items-center justify-center hover:bg-red-50 dark:hover:bg-red-900 dark:text-red-400 dark:border-red-400 disabled:opacity-50 disabled:cursor-not-allowed"
             >
               <Trash size={20} />
             </button>
